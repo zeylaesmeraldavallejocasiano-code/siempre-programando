@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>#NorteDeVeracruz – Selfies Solidarias</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f5f5f5;
+      margin: 0;
+    }
+
+    header {
+      background-color: #ff6600;
+      color: white;
+      padding: 15px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .container {
+      background: white;
+      max-width: 420px;
+      margin: 20px auto;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    video, canvas, img {
+      width: 100%;
+      border-radius: 16px;
+      margin-bottom: 10px;
+    }
+
+    select, button, input {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      width: 90%;
+      font-size: 16px;
+    }
+
+    button {
+      background-color: #ff6600;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover { background-color: #e65100; }
+
+    #download { background-color: #388e3c; }
+    #share { background-color: #1976d2; }
+
+    .donate-btn {
+      display: inline-block;
+      background-color: #ffd600;
+      color: #000;
+      font-weight: bold;
+      border-radius: 12px;
+      padding: 10px 20px;
+      margin-top: 5px;
+      font-size: 18px;
+      text-decoration: none;
+      transition: background 0.3s;
+    }
+
+    .donate-btn:hover { background-color: #ffca28; }
+
+    .donate-container {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 95%;
+      max-width: 420px;
+      z-index: 999;
+      background: white;
+      padding: 10px;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    .donate-container p {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+
+<header>#NorteDeVeracruz – Selfies Solidarias</header>
+
+<div class="container">
+  <video id="video" autoplay playsinline></video>
+  <canvas id="canvas" style="display:none;"></canvas>
+  <img id="preview" style="display:none;">
+
+  <input type="file" id="fileInput" accept="image/*">
+
+  <select id="frameSelect">
+    <option value="#ff6600">🧡 “Estamos contigo #NorteDeVeracruz”</option>
+    <option value="#f44336">❤️ “Unidos por Veracruz”</option>
+    <option value="#4caf50">💚 “Fuerza Norte de Veracruz”</option>
+    <option value="#2196f3">💙 “Veracruz nos une”</option>
+    <option value="#9c27b0">💜 “Con amor para Veracruz”</option>
+    <option value="#e91e63">💗 “Yo apoyo al Norte de Veracruz”</option>
+    <option value="#3f51b5">💙 “Unidos somos más fuertes”</option>
+    <option value="#795548">🤎 “Todo México con Veracruz”</option>
+    <option value="#009688">💚 “Esperanza para Veracruz”</option>
+    <option value="#607d8b">🤍 “Solidaridad con Veracruz”</option>
+  </select>
+
+  <button id="takePhoto">📸 Tomar foto</button>
+  <button id="addFrame">🖼️ Aplicar marco solidario</button>
+  <button id="download">⬇️ Descargar</button>
+  <button id="share">📲 Compartir</button>
+</div>
+
+<div class="donate-container">
+  <p>💛 Ayuda a los afectados del Norte de Veracruz donando directamente a Cruz Roja</p>
+  <a href="https://www.cruzrojamexicana.org.mx/" target="_blank" class="donate-btn">DONAR A CRUZ ROJA</a>
+</div>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const preview = document.getElementById('preview');
+const frameSelect = document.getElementById('frameSelect');
+
+// Activar cámara frontal
+navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
+  .then(stream => { video.srcObject = stream; })
+  .catch(err => alert("No se pudo acceder a la cámara: " + err));
+
+// Tomar foto
+document.getElementById('takePhoto').addEventListener('click', () => {
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  ctx.drawImage(video, 0, 0);
+  preview.src = canvas.toDataURL('image/png');
+  preview.style.display = 'block';
+});
+
+// Subir imagen desde galería
+document.getElementById('fileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  const reader = new FileReader();
+  reader.onload = evt => {
+    preview.src = evt.target.result;
+    preview.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+});
+
+// Función para ajustar texto automáticamente
+function drawTextAuto(ctx, text, x, y, maxWidth, maxFontSize) {
+  let fontSize = maxFontSize;
+  ctx.font = `bold ${fontSize}px Arial`;
+  while (ctx.measureText(text).width > maxWidth && fontSize > 10) {
+    fontSize -= 2;
+    ctx.font = `bold ${fontSize}px Arial`;
+  }
+  ctx.fillText(text, x, y);
+}
+
+// Agregar marco con texto
+document.getElementById('addFrame').addEventListener('click', () => {
+  if (!preview.src) return alert("Primero toma o sube una foto.");
+
+  const img = new Image();
+  img.src = preview.src;
+  img.onload = () => {
+    const marco = frameSelect.value;
+    const texto = frameSelect.options[frameSelect.selectedIndex].text;
+    const marcoGrosor = Math.floor(img.width * 0.15); // 15% del ancho de la imagen
+
+    canvas.width = img.width + marcoGrosor * 2;
+    canvas.height = img.height + marcoGrosor * 2;
+
+    // Fondo del marco
+    ctx.fillStyle = marco;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Imagen centrada
+    ctx.drawImage(img, marcoGrosor, marcoGrosor, img.width, img.height);
+
+    // Texto arriba
+    ctx.fillStyle = "white";
+    ctx.textAlign = "center";
+    drawTextAuto(ctx, "#NorteDeVeracruz", canvas.width / 2, marcoGrosor * 0.7, canvas.width - 20, 40);
+
+    // Texto abajo
+    drawTextAuto(ctx, texto, canvas.width / 2, canvas.height - marcoGrosor * 0.3, canvas.width - 20, 30);
+
+    preview.src = canvas.toDataURL("image/png");
+  };
+});
+
+// Descargar imagen
+document.getElementById('download').addEventListener('click', () => {
+  if (!preview.src) return alert("Primero toma o sube una foto.");
+  const link = document.createElement('a');
+  link.download = 'selfie_veracruz.png';
+  link.href = preview.src;
+  link.click();
+});
+
+// Compartir imagen
+document.getElementById('share').addEventListener('click', async () => {
+  if (!preview.src) return alert("Primero toma o sube una foto.");
+  try {
+    const response = await fetch(preview.src);
+    const blob = await response.blob();
+    const file = new File([blob], "selfie_veracruz.png", { type: "image/png" });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        title: "#NorteDeVeracruz – Selfie Solidaria",
+        text: "Apoyo al #NorteDeVeracruz 💙",
+        files: [file]
+      });
+    } else {
+      alert("Tu dispositivo no permite compartir imágenes directamente.");
+    }
+  } catch (err) {
+    alert("No se pudo compartir: " + err);
+  }
+});
+</script>
+
+</body>
+</html>
